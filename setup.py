@@ -33,9 +33,12 @@ setup(
         'Intended Audience :: Science/Research',
         'Topic :: Scientific/Engineering :: Astronomy',
         'License :: OSI Approved :: BSD License',
-        'Programming Language :: Python :: 3.6',
-        'Programming Language :: Python :: 3.7',
-        'Programming Language :: Python :: 3.8',
+        'Programming Language :: Python :: 3',
+        'Programming Language :: Python :: 3.10',
+        'Programming Language :: Python :: 3.11',
+        'Programming Language :: Python :: 3.12',
+        'Programming Language :: Python :: 3.13',
+        'Programming Language :: Python :: 3.14',
     ],
 
     # What does your project relate to?
@@ -43,12 +46,14 @@ setup(
 
     packages=find_packages(exclude=['build', 'docs', 'templates']),
 
+    python_requires='>=3.10',
+
     install_requires=[
-        'numpy >= 1.19',
-        'scipy >= 1.5',
-        'numba >= 0.51',
-        'astropy>=4.0',
-        'ebltable >=0.5'
+        'numpy>=1.22',
+        'scipy>=1.8',
+        'numba>=0.56',
+        'astropy>=5.0',
+        'ebltable>=0.6'
     ]
 
 )

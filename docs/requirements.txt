@@ -1,8 +1,8 @@
-numpy>=1.19
-scipy>=1.5
-numba>=0.51
-astropy>=4.0
-ebltable>=0.5
+numpy>=1.22
+scipy>=1.8
+numba>=0.56
+astropy>=5.0
+ebltable>=0.6
 nbsphinx>=0.8.5
 sphinx
 sphinx-astropy
