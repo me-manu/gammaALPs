@@ -144,6 +144,196 @@ class MixIGMFCell(trans.GammaALPTransfer):
         return self._nel
 
 
+class MixIGMFTurbulence(trans.GammaALPTransfer):
+    def __init__(self, alp, source, **kwargs):
+        """
+        Initialize mixing in the intergalactic magnetic field (IGMF),
+        assuming that it follows a Gaussian turbulence.
+
+        The turbulent field is generated along the comoving distance to the source.
+        The field strength evolves as :math:`B(z) = B(x)(1+z)^2`, all length scales
+        are comoving, and the physical step lengths are :math:`dx / (1+z)`.
+
+        Parameters
+        ----------
+        alp: :py:class:`~gammaALPs.ALP`
+            :py:class:`~gammaALPs.ALP` object with ALP parameters
+
+        source: :py:class:`~gammaALPs.Source`
+            :py:class:`~gammaALPs.Source` object with source parameters
+
+        EGeV: array-like
+            Gamma-ray energies in GeV
+
+        restore: str or None
+            if str, identifier for files to restore environment.
+            If None, initialize mixing with new B field
+
+        restore_path: str
+            full path to environment files
+
+        rbounds: array-like
+            bin bounds for steps along line of sight in comoving kpc.
+            Default: linear range between 0. and comoving distance to source
+            with 1/kH (min turbulence scale) as step size
+
+        thinning: int
+            if > 1, thin out array of r
+
+        B field kwargs:
+
+        B0: float
+            rms of IGMF at z = 0 in muG
+
+        kH: float
+            upper wave number cutoff in comoving kpc^-1 (default: 1e-3)
+
+        kL: float
+            lower wave number cutoff in comoving kpc^-1 (default: 1e-4)
+
+        q: float
+            power-law turbulence spectrum (default: q = -11/3 is Kolmogorov type spectrum)
+
+        kMin: float
+            minimum wave number in 1. / kpc,
+            default 1e-3 * kL (the k interval runs from kMin to kH)
+
+        dkType:string
+            either linear, log, or random. Determine the spacing of the dk intervals
+
+        dkSteps: int
+            number of dkSteps.
+            For log spacing, number of steps per decade / number of decades ~ 10
+            should be chosen.
+
+        nsim: int
+            number of B field realizations
+
+        IGM kwargs:
+
+        n0: float
+            electron density of intergalactic medium at z=0 in cm^-3
+
+        chi: `~scipy.interpolate.RectBivariateSpline`
+            Spline function in (E [GeV], z) giving values of
+            photon-photon dispersion chi at redshift z.
+
+        eblmodel: string
+            name of the used EBL model (default: Dominguez et al. 2011 Model)
+
+        cosmo: `~astropy.cosmology.core.FlatLambdaCDM`
+            chosen cosmology, default is H0 = 70, Om0 = 0.3
+        """
+        kwargs.setdefault('EGeV', np.logspace(0., 4., 100))
+        kwargs.setdefault('restore', None)
+        kwargs.setdefault('restore_path', './')
+        kwargs.setdefault('nsim', 1)
+        kwargs.setdefault('thinning', 1)
+
+        # Bfield kwargs
+        kwargs.setdefault('B0', 1.e-3)
+        kwargs.setdefault('kH', 1.e-3)
+        kwargs.setdefault('kL', 1.e-4)
+        kwargs.setdefault('q', -11. / 3.)
+        kwargs.setdefault('kMin', -1.)
+        kwargs.setdefault('dkType', 'log')
+        kwargs.setdefault('dkSteps', 0)
+        kwargs.setdefault('seed', None)
+
+        # IGM kwargs
+        kwargs.setdefault('n0', 1.e-7)
+        kwargs.setdefault('chi', None)
+        kwargs.setdefault('cosmo', FlatLambdaCDM(H0=70., Om0=0.3))
+        kwargs.setdefault('eblmodel', 'dominguez')
+
+        logger = logging.getLogger('gamma_alps')
+
+        self._source = source
+        self._t = OptDepth.readmodel(model=kwargs['eblmodel'])
+        self._cosmo = kwargs['cosmo']
+
+        # comoving distance to source in kpc,
+        # step length is assumed to be 1. / kH -> minimum turbulence length scale
+        dc = self._cosmo.comoving_distance(self._source.z).to('kpc').value
+        kwargs.setdefault('rbounds', np.append(np.arange(0., dc, 1. / kwargs['kH']), dc))
+        self._rbounds = kwargs['rbounds'][::kwargs['thinning']]
+        self._r = 0.5 * (self._rbounds[1:] + self._rbounds[:-1])
+
+        # redshifts of bin bounds and bin centers from comoving distance
+        zz = np.linspace(0., self._source.z, 1000)
+        self._z_step = np.interp(self._rbounds, self._cosmo.comoving_distance(zz).to('kpc').value, zz)
+        self._z_mean = np.interp(self._r, self._cosmo.comoving_distance(zz).to('kpc').value, zz)
+
+        # physical step lengths
+        dL = (self._rbounds[1:] - self._rbounds[:-1]) / (1. + self._z_mean)
+
+        if kwargs['restore'] is None:
+            self._Bfield_model = gauss.Bgaussian(kwargs['B0'], kwargs['kH'],
+                                                 kwargs['kL'], kwargs['q'],
+                                                 kMin=kwargs['kMin'],
+                                                 dkType=kwargs['dkType'],
+                                                 dkSteps=kwargs['dkSteps'],
+                                                 seed=kwargs['seed'])
+
+            # comoving field, physical field scales with (1 + z)^2
+            B, psi = self._Bfield_model.new_Bn(self._r,
+                                               Bscale=(1. + self._z_mean) ** 2.,
+                                               nsim=kwargs['nsim'])
+
+            self._nel = kwargs['n0'] * (1. + self._z_mean) ** 3.
+
+            dt = self._t.opt_depth(self._z_step[1:], kwargs['EGeV'] / 1.e3) - \
+                self._t.opt_depth(self._z_step[:-1], kwargs['EGeV'] / 1.e3)
+
+            # absorption rate in kpc^-1
+            Gamma = dt.T / dL
+
+            if type(kwargs['chi']) == RBSpline:
+                Chi = kwargs['chi'](kwargs['EGeV'], self._z_mean)
+                logger.info("Using interpolated chi")
+            elif kwargs['chi'] is not None:
+                logger.info("Using inputted chi")
+                Chi = kwargs['chi']
+            else:
+                # energy density of the CMB ~ (1+z)^4
+                Chi = trans.chiCMB * (1. + self._z_mean) ** 4.
+
+            # init the transfer function with absorption
+            super(MixIGMFTurbulence, self).__init__(kwargs['EGeV'], B, psi, self._nel,
+                                                    dL, alp, Gamma=Gamma, chi=Chi, Delta=None)
+            self._ee *= (1. + self._z_mean)  # transform energies to comoving frame
+        else:
+            tra = super(MixIGMFTurbulence, self).read_environ(kwargs['restore'], alp,
+                                                              filepath=kwargs['restore_path'])
+            super(MixIGMFTurbulence, self).__init__(tra.EGeV, tra.B, tra.psin, tra.nel,
+                                                    tra.dL, tra.alp, Gamma=tra.Gamma,
+                                                    chi=tra.chi, Delta=tra.Delta)
+
+    @property
+    def t(self):
+        return self._t
+
+    @property
+    def r(self):
+        return self._r
+
+    @property
+    def rbounds(self):
+        return self._rbounds
+
+    @property
+    def z(self):
+        return self._z_mean
+
+    @property
+    def Bfield_model(self):
+        return self._Bfield_model
+
+    @property
+    def nel_model(self):
+        return self._nel
+
+
 class MixICMCell(trans.GammaALPTransfer):
     def __init__(self, alp, **kwargs):
         """

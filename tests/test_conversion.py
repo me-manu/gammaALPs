@@ -250,4 +250,36 @@ class TestConversionModules:
         for p in pgg:
             assert_allclose(p, np.exp(-tau.opt_depth(source.z, EGeV / 1e3)), rtol=rtol)
 
+    def test_igmf_turbulence(self):
+        EGeV = np.logspace(1., 3.5, 50)
+        pin = np.diag((1., 1., 0.)) * 0.5
+        source = Source(z=0.116, ra='21h58m52.0s', dec='-30d13m32s')
+
+        alp = ALP(m=1., g=1e-10)
+
+        m = ModuleList(alp, source, pin=pin, EGeV=EGeV)
+
+        m.add_propagation("IGMFTurbulence",
+                          0,
+                          nsim=10,
+                          B0=1e-10,  # B field in micro Gauss
+                          n0=1e-7,
+                          eblmodel='dominguez',
+                          seed=0
+                          )
+        # check access to module
+        assert m.modules['MixIGMFTurbulence'] == m.modules[0]
+
+        # path length is equal to the light travel distance
+        assert_allclose(m.modules[0].dL.sum(),
+                        m.modules[0]._cosmo.lookback_distance(source.z).to('kpc').value, rtol=1e-3)
+
+        # mixing should be so small, that it's the same as EBL attenuation only
+        px, py, pa = m.run(multiprocess=1)
+
+        tau = OptDepth.readmodel(model='dominguez')
+
+        for p in px + py:
+            assert_allclose(p, np.exp(-tau.opt_depth(source.z, EGeV / 1e3)), rtol=1e-6)
+
 # TODO add tests for modules initialized from files / arrays
