@@ -414,7 +414,7 @@ class ModuleList(object):
                 self._atten = np.exp(-self._eblnorm * m.opt_depth(self.source.z,EGeV / 1e3))
             elif type(m) == env.MixGMF:
                 m.EGeV = EGeV
-            elif type(m) == env.MixIGMFCell:
+            elif type(m) == env.MixIGMFCell or type(m) == env.MixIGMFTurbulence:
                 m.EGeV = EGeV
                 m._ee *= (1. + m._z_mean)
             elif type(m) == env.MixJet:
@@ -465,6 +465,9 @@ class ModuleList(object):
         - IGMF: initializes :py:class:`~gammaALPs.base.environs.MixIGMFCell` for mixing
             in intergalactic magnetic field (IGMF) which is assumed to be of a cell-like structure
 
+        - IGMFTurbulence: initializes :py:class:`~gammaALPs.base.environs.MixIGMFTurbulence` for mixing
+            in intergalactic magnetic field (IGMF) which is assumed to follow a Gaussian turbulence spectrum
+
         - ICMCell: initializes :py:class:`~gammaALPs.base.environs.MixICMCell` for mixing
             in intra-cluster medium which is assumed to be of a cell-like structure
 
@@ -508,6 +511,10 @@ class ModuleList(object):
             self._modules.insert(order, env.MixIGMFCell(self.alp, self.source,
                                                         EGeV=self.EGeV,
                                                         **kwargs))
+        elif environ == 'IGMFTurbulence':
+            self._modules.insert(order, env.MixIGMFTurbulence(self.alp, self.source,
+                                                              EGeV=self.EGeV,
+                                                              **kwargs))
         elif environ == 'ICMCell':
             self._modules.insert(order, env.MixICMCell(self.alp,
                                                        EGeV=self.EGeV * (1. + self.source.z),
