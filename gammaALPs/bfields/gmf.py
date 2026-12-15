@@ -647,54 +647,66 @@ class GMFPshirkovModified(object):
     model of Pshirkov et al. (2011). This model was tuned to
     match the host galaxy of GRB221009A, see http://arxiv.org/abs/2307.08313
 
-    Only the regular field components are implemented.
+    Only the regular field components are implemented, following
+    Appendix A of Troitsky (2023). The coordinates (rho, phi, z) are
+    centered on the host galaxy. In :py:class:`~gammaALPs.base.environs.MixGMF`,
+    the source sits at x = -|Rsun|, z = z_src. Troitsky's frame, where the source
+    is at x = +Rsun and theta0 is measured from the x axis (perpendicular to the
+    line of sight for l = +-90 deg), is obtained by a rotation of 180 deg
+    around the z axis. The line of sight with l = -90 deg corresponds
+    to increasing y in Fig. 4 of Troitsky (2023).
 
     Attributes
     ----------
     Rsun:  float
-        position of the sun in kpc along x axis
+        distance of the source from the galaxy center in kpc;
+        the source is placed at x = -Rsun
 
-    p: dict
-        pitch angle, dictionary with entries 'ASS' and 'BSS', in radian
+    z_src: float
+        height of the source above the disk plane in kpc
+
+    theta0: float
+        orientation of the spiral structure with respect to phi = 0, in radian
+
+    p: float
+        pitch angle in radian
 
     z0: float
-        height of disk in kpc
-
-    d: float
-        value if field reversal in kpc
+        scale height of disk in kpc
 
     B0: float
-        Value of B field at position of the sun, in muG
+        normalization of the disk field, in muG
 
-    z0n: float
-        position of northern halo in kpc
+    R: float
+        radial scale of the disk field in kpc
 
-    Bn: float
-        northern halo field in muG
+    Rc: float
+        inner radius of the disk field in kpc
 
-    r0n: float
-        northern halo
+    Rc1: float
+        radius below which the spiral structure is switched off in kpc
 
-    z1n: float
-        scale height of halo toward galactic plane, |z| < z0n
+    Rlim: float
+        disk and toroidal halo field are zero for rho^2 + z^2 > Rlim^2, in kpc
 
-    z2n: float
-        scale height of northern halo away from galactic plane, |z| >= z0n
+    B0H: float
+        toroidal halo field in muG
 
-    z0s: float
-        position of southern halo in kpc
+    R0H: float
+        radial scale of toroidal halo in kpc
 
-    Bs: float
-        southern halo field in muG
+    z0H: float
+        height of toroidal halo in kpc
 
-    r0s: float
-        southern halo
+    z11H: float
+        width of toroidal halo for rho < Rc in kpc
 
-    z1s: float
-        scale height of southern halo toward galactic plane, |z| < z0s
+    z12H: float
+        width of toroidal halo for rho >= Rc in kpc
 
-    z2s: float
-        scale height of southern halo away from galactic plane, |z| >= z0n
+    B1, a, LX: float
+        normalization in muG, vertical parameter in kpc^-2,
+        and radial scale in kpc of the X-shaped halo field
 
     Notes
     -----
@@ -702,7 +714,7 @@ class GMFPshirkovModified(object):
     http://arxiv.org/abs/2307.08313
     """
 
-    def __init__(self, theta0=0., Rsun=4.165):
+    def __init__(self, theta0=0., Rsun=4.165, z_src=0.):
         """
         Init the GMF class,
         all B-field values are in muG
@@ -711,41 +723,36 @@ class GMFPshirkovModified(object):
         ----------
         theta0: float
             The angle that measures the orientation of the overall spiral structure with
-            respect to the line theta0 = 0
+            respect to the line theta0 = 0, in radian
 
         Rsun: float
-            The source position along the x axis
+            The source position along the x axis in kpc
+
+        z_src: float
+            The height of the source above the disk plane in kpc
         """
         # Best fit values, see Table 1 of Troitsky (2023)
-        self.R = 4.165  # fitting value
         self.Rsun = Rsun  # position of the source in kpc, not used in model but in ALP propagation
-        # Disk
-        self.p = -6. * pi / 180.  # pitch angle in radian
-        self.z0 = 0.49  # height of disk in kpc
-        self.d = -0.294  # value if field reversal in kpc
-        self.B0 = 4.39  # Value of B field at position of the sun, in muG
-        self.Rc = 2.94  # Scale radius of disk component in kpc
+        self.z_src = z_src  # height of the source above the disk in kpc
         self.theta0 = theta0
-        self.Rlim = 9.8  # beyond this radius, disk is set to zero
-        self.Rc1 = 1.225  # smooth out central region
-
-        # Halo - North
-        self.z0n = 0.637  # position of northern halo in kpc
-        self.Bn = 2.19  # northern halo in muG
-        self.Rn = 3.92  # northern halo
-        self.z1n = 0.1225  # scale height of halo toward galactic plane, |z| < z0n
-        self.z2n = 0.196  # scale height of halo away from galactic plane, |z| >= z0n
-        # Halo - South
-        self.z0s = 0.637  # position of northern halo in kpc
-        self.Bs = 2.19  # southern halo in muG
-        self.Rs = 3.92  # southern halo
-        self.z1s = 0.1225  # scale height of halo toward galactic plane, |z| < z0n
-        self.z2s = 0.196  # scale height of halo away from galactic plane, |z| >= z0n
-
+        # Disk
+        self.B0 = 4.39  # normalization of disk field in muG
+        self.p = -6. * pi / 180.  # pitch angle in radian
+        self.R = 4.165  # radial scale of disk in kpc
+        self.Rc = 2.94  # inner radius of disk field in kpc
+        self.Rc1 = 1.225  # spiral structure switched off below this radius
+        self.z0 = 0.49  # scale height of disk in kpc
+        self.Rlim = 9.8  # beyond this radius, disk and toroidal halo are set to zero
+        # Toroidal halo
+        self.B0H = 2.19  # halo field in muG
+        self.R0H = 3.92  # radial scale of halo in kpc
+        self.z0H = 0.637  # height of halo in kpc
+        self.z11H = 0.1225  # width of halo for rho < Rc in kpc
+        self.z12H = 0.196  # width of halo for rho >= Rc in kpc
         # X field
-        self.a = 0.065
-        self.LX = 14.7
-        self.B1 = 2.19
+        self.B1 = 2.19  # in muG
+        self.a = 0.065  # in kpc^-2
+        self.LX = 14.7  # in kpc
         return
 
     def Bdisk(self, rho, phi, z):
@@ -773,42 +780,22 @@ class GMFPshirkovModified(object):
 
         Notes
         -----
-        See Pshirkov et al. Eq. (3) - (5)
+        See Troitsky (2023), Appendix A.1
         """
-        if (not rho.shape[0] == phi.shape[0]) and (not z.shape[0] == phi.shape[0]):
-            ValueError("List do not have equal shape! returning -1")
-        # Bdisk vector in rho, phi, z
-        # rows: rho, phi and z component
+        z = z + self.z_src
         Bdisk = np.zeros((3, rho.shape[0]))
 
-        # in order to have same coordinates as Jansson model, i.e. Sun is at x = -8.5 kpc
-        phi += np.pi
-        m_Rc = rho >= self.Rc
-        m_Rc1 = rho >= self.Rc1
-
-        b = 1. / np.tan(self.p)
-        phi_disk = b * np.log(1. + self.d/self.R) - pi / 2. + self.theta0
-
-        B = np.zeros_like(rho)
-        # what about phi disk and the d parameter??
-        #B[m_Rc1] = np.cos(phi[m_Rc1] - b * np.log(rho[m_Rc1] / self.R) + self.theta0)
-        #B[~m_Rc1] = np.cos(phi[~m_Rc1] - b * np.log(self.Rc1 / self.R) + self.theta0)
-
-        B[m_Rc1] = np.cos(phi[m_Rc1] - b * np.log(rho[m_Rc1] / self.R) + phi_disk)
-        B[~m_Rc1] = np.cos(phi[~m_Rc1] - b * np.log(self.Rc1 / self.R) + phi_disk)
-
+        # gammaALPs places the source at x = -|Rsun|, whereas Troitsky (2023) puts it at x = +Rsun,
+        # so phi is shifted by pi (the two frames are rotated by 180 deg around the z axis)
+        B = np.cos(phi + pi - np.log(np.maximum(rho, self.Rc1) / self.R) / np.tan(self.p) + self.theta0)
         B *= np.exp(-np.abs(z) / self.z0)
-        B[m_Rc] *= self.B0 * self.R / (rho[m_Rc] * np.cos(phi_disk))
-        B[~m_Rc] *= self.B0 * self.R / (self.Rc * np.cos(phi_disk))
+        B *= self.B0 * self.R / (np.maximum(rho, self.Rc) * np.cos(self.theta0))
 
         # B is zero beyond Rlim
-        mlim = np.sqrt(rho**2. + z**2.) > self.Rlim
-        B[mlim] = 0.
+        B[rho**2. + z**2. > self.Rlim**2.] = 0.
 
         Bdisk[0, :] = B * np.sin(self.p)
-        # minus one multiplied here so that magnetic field
-        # is orientated clock wise at earth's position
-        Bdisk[1, :] = B * np.cos(self.p) * (-1.)
+        Bdisk[1, :] = B * np.cos(self.p)
 
         return Bdisk, np.sqrt(np.sum(Bdisk**2., axis=0))
 
@@ -832,34 +819,18 @@ class GMFPshirkovModified(object):
             tuple containing the magnetic field of the X component as a (3,N)-dim array with (rho,phi,z)
             components of disk field for each coordinate tuple and absolute value of the field as
             N-dim array
+
+        Notes
+        -----
+        See Troitsky (2023), Appendix A.3
         """
-
-        if (not rho.shape[0] == z.shape[0]):
-            warnings.warn("List do not have equal shape! returning -1", RuntimeWarning)
-            return -1
-
-        # BX vector in rho, phi, z
-        # rows: rho, phi and z component
+        z = z + self.z_src
         BX = np.zeros((3, rho.shape[0]))
 
         rho1 = 1. / (1. + self.a * z**2.)
 
-        Bc = np.zeros_like(rho)
-        m = rho < self.Rc1
-
-        if np.sum(m):
-            Bc[m] = self.B1 * np.exp(-rho1[m] * self.Rc1 / self.LX)
-
-        if np.sum(~m):
-            Bc[~m] = self.B1 * np.exp(-rho1[~m] * rho[~m] / self.LX)
-
-        BX[0] = 2. * self.a * rho1 ** 3. * rho * z * Bc
-        BX[2] = rho1 ** 2. * Bc
-
-        # B is zero beyond Rlim
-        mlim = np.sqrt(rho**2. + z**2.) > self.Rlim
-        BX[0, mlim] = 0.
-        BX[2, mlim] = 0.
+        BX[0] = 2. * self.a * rho1 ** 3. * rho * z * self.B1 * np.exp(-rho1 * rho / self.LX)
+        BX[2] = rho1 ** 2. * self.B1 * np.exp(-rho1 * np.maximum(rho, self.Rc1) / self.LX)
 
         return BX, np.sqrt(np.sum(BX**2., axis=0))
 
@@ -884,45 +855,20 @@ class GMFPshirkovModified(object):
             tuple containing the magnetic field of the halo as a (3,N)-dim array with (rho,phi,z)
             components of disk field for each coordinate tuple and absolute value of the field as
             N-dim array
+
+        Notes
+        -----
+        See Troitsky (2023), Appendix A.2
         """
-
-        if not rho.shape[0] == z.shape[0]:
-            ValueError("List do not have equal shape! returning -1")
-
-        # Bhalo vector in rho, phi, z
-        # rows: rho, phi and z component
+        z = z + self.z_src
         Bhalo = np.zeros((3, rho.shape[0]))
 
-        # that's what the paper says, but you get a discontinuity
-        m_zn2 = (z > 0) & (rho >= self.Rc)  # north and above halo
-        m_zn1 = (z > 0) & (rho < self.Rc)  # north and below halo
-
-        m_zs1 = (z < 0) & (rho < self.Rc)  # south and below halo
-        m_zs2 = (z < 0) & (rho >= self.Rc)  # south and above halo, i.e., between halo and disk
-
-        # that's the original Pshirkov paper
-        m_zn2 = (z > 0) & (z >= self.z0n)  # north and above halo
-        m_zn1 = (z > 0) & (z < self.z0n)  # north and below halo
-
-        m_zs1 = (z < 0) & (z < self.z0n)  # south and below halo
-        m_zs2 = (z < 0) & (z >= self.z0n)  # south and above halo, i.e., between halo and disk
-
-        Bhalo[1, m_zn2] = self.Bn / (1. + ((np.abs(z[m_zn2]) - self.z0n) / self.z2n) ** 2.) * rho[m_zn2] / self.Rn \
-                         * np.exp(1. - rho[m_zn2] / self.Rn)
-        Bhalo[1, m_zn1] = self.Bn / (1. + ((np.abs(z[m_zn1]) - self.z0n) / self.z1n) ** 2.) * rho[m_zn1] / self.Rn \
-                         * np.exp(1. - rho[m_zn1] / self.Rn)
-
-        Bhalo[1, m_zs2] = -1. * self.Bs / (1. + ((np.abs(z[m_zs2]) - self.z0s) / self.z2s) ** 2.) \
-                         * rho[m_zs2] / self.Rs \
-                         * np.exp(1. - rho[m_zs2] / self.Rs)
-
-        Bhalo[1, m_zs1] = -1. * self.Bs / (1. + ((np.abs(z[m_zs1]) - self.z0s) / self.z1s) ** 2.) \
-                          * rho[m_zs1] / self.Rs \
-                          * np.exp(1. - rho[m_zs1] / self.Rs)  # the minus sign gives the right rotation direction
+        z1H = np.where(rho < self.Rc, self.z11H, self.z12H)
+        Bhalo[1] = np.sign(z) * self.B0H / (1. + ((np.abs(z) - self.z0H) / z1H) ** 2.) \
+            * rho / self.R0H * np.exp(1. - rho / self.R0H)
 
         # B is zero beyond Rlim
-        mlim = np.sqrt(rho**2. + z**2.) > self.Rlim
-        Bhalo[1, mlim] = 0.
+        Bhalo[1, rho**2. + z**2. > self.Rlim**2.] = 0.
 
         return Bhalo, np.sqrt(np.sum(Bhalo**2., axis=0))
 
