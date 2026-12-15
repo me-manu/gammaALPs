@@ -21,8 +21,8 @@ gammaALPs
     :target: https://github.com/me-manu/gammaALPs/issues
     :alt: Issues
 
-.. image:: https://img.shields.io/badge/DOI-10.5281%2Fzenodo.4973513-blue
-   :target: https://doi.org/10.5281/zenodo.4973513
+.. image:: https://img.shields.io/badge/DOI-10.5281%2Fzenodo.4973512-blue
+   :target: https://doi.org/10.5281/zenodo.4973512
    :alt: DOI
 
 .. image:: https://img.shields.io/badge/ascl-2109.001-blue.svg?colorB=262255
