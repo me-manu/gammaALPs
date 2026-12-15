@@ -1486,7 +1486,7 @@ class MixGMF(trans.GammaALPTransfer):
             sb = np.sin(self._b)
             smax_z = self.__zmax / np.abs(sb) if sb != 0. else np.inf
             self._smax = np.amin([smax_z,
-                          1./np.abs(cb) * (-d*cl + np.sqrt(d**2 + cl**2 - d**2*cb + self.__rho_max**2))])
+                          1./np.abs(cb) * (-d*cl + np.sqrt(d**2 * cl**2 - d**2 + self.__rho_max**2))])
         else:
             self._smax = self._galactic
         return

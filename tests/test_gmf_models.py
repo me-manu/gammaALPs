@@ -7,41 +7,22 @@ from gammaALPs.bfields import gmf
 import pytest
 
 
-@pytest.fixture(scope='module')
-def jansson_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('tmp')
-
-    outfile = os.path.join(path, "jansson_field_test.npy")
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/jansson_field_test.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
-
-    return outfile
+data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 
 @pytest.fixture(scope='module')
-def pshirkov_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('tmp')
-
-    outfile = os.path.join(path, "pshirkov_field_test.npy")
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/pshirkov_field_test.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
-
-    return outfile
+def jansson_file():
+    return os.path.join(data_dir, "jansson_field_test.npy")
 
 
 @pytest.fixture(scope='module')
-def uf23_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('tmp')
+def pshirkov_file():
+    return os.path.join(data_dir, "pshirkov_field_test.npy")
 
-    outfile = os.path.join(path, "uf23_field_test.npy")
-    # url = 'https://raw.githubusercontent.com/FriedL12/gammaALPs/gmf-unger-farrar/data/uf23_field_test.npy'
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/uf23_field_test.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
 
-    return outfile
+@pytest.fixture(scope='module')
+def uf23_file():
+    return os.path.join(data_dir, "uf23_field_test.npy")
 
 
 def test_jansson(jansson_file):

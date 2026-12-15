@@ -31,15 +31,8 @@ def conv_prob_los_ebl_file():
 
 
 @pytest.fixture(scope='module')
-def conv_struc_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('tmp')
-
-    outfile = os.path.join(path, "conversion_prob_struc.npy")
-    url = 'https://raw.githubusercontent.com/specktakel/gammaALPs/b_struc/data/conversion_prob_struc.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
-
-    return outfile
+def conv_struc_file():
+    return os.path.join(data_dir, "conversion_prob_struc.npy")
 
 rtol = 9e-4
 

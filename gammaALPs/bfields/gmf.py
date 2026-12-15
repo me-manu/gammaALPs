@@ -621,8 +621,8 @@ class GMFPshirkov(object):
         m_zn2 = (z > 0) & (z > self.z0n)  # north and above halo
         m_zn1 = (z > 0) & (z <= self.z0n)  # north and below halo
 
-        m_zs2 = (z < 0) & (z < self.z0n)  # south and below halo
-        m_zs1 = (z < 0) & (z >= self.z0n)  # south and above halo, i.e., between halo and disk
+        m_zs2 = (z < 0) & (np.abs(z) > self.z0s)  # south and below halo
+        m_zs1 = (z < 0) & (np.abs(z) <= self.z0s)  # south and above halo, i.e., between halo and disk
 
         Bhalo[1,m_zn2] = self.Bn / (1. + ((np.abs(z[m_zn2]) - self.z0n) / self.z2n) ** 2.) * rho[m_zn2] / self.Rn \
             * np.exp(1. - rho[m_zn2] / self.Rn)
