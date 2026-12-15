@@ -664,7 +664,7 @@ class GammaALPTransfer(object):
         else:  # split to mutliple processes
             pool = Pool(processes=nprocess)
             # split up the matrix
-            d = np.linspace(self._Tn.shape[1] / nprocess, self._Tn.shape[1] + 1, nprocess, dtype=np.int)
+            d = np.linspace(self._Tn.shape[1] / nprocess, self._Tn.shape[1] + 1, nprocess, dtype=int)
             d = np.concatenate(([0],d))
             # set the index boundaries
             itr = np.array([d[:-1], d[1:]]).T  # start and stop

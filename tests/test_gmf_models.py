@@ -4,7 +4,7 @@ import os
 import gammaALPs
 from numpy.testing import assert_allclose
 from gammaALPs.bfields import gmf
-from astropy.tests.helper import pytest
+import pytest
 
 
 @pytest.fixture(scope='module')
