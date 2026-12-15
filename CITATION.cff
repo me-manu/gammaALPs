@@ -10,6 +10,6 @@ authors:
   - family-names: Kuhlmann
     given-names: Julian
 title: "gammaALPs"
-version: 0.5.0
+version: 0.6.0
 doi: 10.5281/zenodo.4973512
 date-released: "2026-12-15"
