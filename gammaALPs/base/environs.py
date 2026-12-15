@@ -93,7 +93,7 @@ class MixIGMFCell(trans.GammaALPTransfer):
                 else:
                     raise TypeError("dL kwarg must be list or numpy.ndarray")
 
-            self._z_mean = self._z_step[:-1]
+            self._z_mean = 0.5 * (self._z_step[1:] + self._z_step[:-1])
             self._nel = kwargs['n0'] * (1. + self._z_mean) ** 3.
 
             dt = self._t.opt_depth(self._z_step[1:], kwargs['EGeV'] / 1.e3) - \

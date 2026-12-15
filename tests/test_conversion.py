@@ -4,6 +4,7 @@ from numpy.testing import assert_allclose
 from gammaALPs.core import Source, ALP, ModuleList
 from astropy import units as u
 from ebltable.tau_from_model import OptDepth
+from gammaALPs.bfields.gauss import Bgaussian
 
 rtol = 1e-6
 
@@ -50,6 +51,19 @@ class TestConversionModules:
         assert_allclose(px, px2, rtol=rtol)
         assert_allclose(py, py2, rtol=rtol)
         assert_allclose(pa, pa2, rtol=rtol)
+
+    def test_gauss_realizations(self):
+        # consecutive B-field realizations must not share a transversal component
+        bfield = Bgaussian(1., 1., 0.1, -11. / 3., kMin=-1., seed=0)
+        r = np.linspace(0., 100., 1000)
+        B, psi = bfield.new_Bn(r, nsim=3)
+        for i in range(2):
+            assert not np.allclose(B[i + 1] * np.sin(psi[i + 1]), B[i] * np.cos(psi[i]))
+
+        # same seed gives same realizations
+        B2, psi2 = bfield.new_Bn(r, nsim=3)
+        assert_allclose(B, B2)
+        assert_allclose(psi, psi2)
 
     def test_icm_struc(self):
         EGeV = np.logspace(1., 3.5, 50)
@@ -236,6 +250,10 @@ class TestConversionModules:
                           )
         # check access to module
         assert m.modules['MixIGMFCell'] == m.modules[0]
+
+        # path length is equal to the light travel distance
+        assert_allclose(m.modules[0].dL.sum(),
+                        m.modules[0]._cosmo.lookback_distance(source.z).to('kpc').value, rtol=1e-3)
 
         # mixing should be so small, that it's the same as EBL attenuation only
         px, py, pa = m.run(multiprocess=1)

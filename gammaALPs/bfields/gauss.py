@@ -411,23 +411,25 @@ class Bgaussian(object):
         # to create nsim Bfield realizations
         if isinstance(self.seed, int):
             high = 2**int(math.log2(sys.maxsize) / 2) - 1
-            seeds = randint(high, size=nsim)
+            seeds = randint(high, size=(nsim, 2))
             seed_old = copy.deepcopy(self.seed)
         else:
             seeds = None
 
         for i in range(nsim):
-            # calculate first transverse component, 
+            # calculate first transverse component with new random numbers,
             # this is already computed with central B-field strength
+            if seeds is not None:
+                self.seed = seeds[i, 0]
+            self.new_random_numbers()
             Bt = self.Bgaus(z)
 
-            if seeds is not None:
-                self.seed = seeds[i]
-
-            self.new_random_numbers()                # new random numbers
-            # calculate second transverse component, 
+            # calculate second transverse component with new random numbers,
             # this is already computed with central B-field strength
-            Bu = self.Bgaus(z)        
+            if seeds is not None:
+                self.seed = seeds[i, 1]
+            self.new_random_numbers()
+            Bu = self.Bgaus(z)
             # calculate total transverse component 
             B.append(np.sqrt(Bt ** 2. + Bu ** 2.))
             # and angle to x2 (t) axis -- use atan2 to get the quadrants right
