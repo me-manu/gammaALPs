@@ -40,12 +40,12 @@ For the documentation and full installation instructions see: https://gammaalps.
 Prerequisites
 -------------
 
-Python 3.6 or higher and the following packages
-    - numpy 
-    - scipy
-    - astropy
-    - ebltable
-    - numba
+Python 3.10 or higher and the following packages
+    - numpy >= 1.22
+    - scipy >= 1.8
+    - astropy >= 5.0
+    - ebltable >= 0.6
+    - numba >= 0.56
 
 Installation
 ------------
