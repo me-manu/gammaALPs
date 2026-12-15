@@ -135,7 +135,7 @@ class Bcell(object):
         dL, zstep = trafo.cosmo_cohlength(z,self._Lcoh * u.kpc, cosmo = cosmo)
 
         Psin = np.squeeze(self.new_random_numbers(dL.shape[0],nsim = nsim))
-        zmean = zstep[:-1]
+        zmean = 0.5 * (zstep[1:] + zstep[:-1])
         B = self._B * (1. + zmean)  ** 2.
         if np.isscalar(Bscale) or type(Bscale) == np.ndarray:
             B *= Bscale

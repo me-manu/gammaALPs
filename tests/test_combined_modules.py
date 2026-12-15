@@ -7,52 +7,27 @@ from gammaALPs.core import Source, ALP, ModuleList
 import pytest
 
 
-@pytest.fixture(scope='module')
-def conv_ngc1275_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('tmp')
-
-    outfile = os.path.join(path, "conversion_prob_ngc1275.npy")
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/conversion_prob_ngc1275.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
-
-    return outfile
+data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 
 @pytest.fixture(scope='module')
-def conv_ngc1275_file_no_ebl(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('data')
-
-    outfile = os.path.join(path, "conversion_prob_ngc1275_no_ebl.npy")
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/conversion_prob_ngc1275_no_ebl.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
-
-    return outfile
+def conv_ngc1275_file():
+    return os.path.join(data_dir, "conversion_prob_ngc1275.npy")
 
 
 @pytest.fixture(scope='module')
-def conv_prob_los_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('data')
-
-    outfile = os.path.join(path, "conversion_prob_los.npy")
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/conversion_prob_los.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
-
-    return outfile
+def conv_ngc1275_file_no_ebl():
+    return os.path.join(data_dir, "conversion_prob_ngc1275_no_ebl.npy")
 
 
 @pytest.fixture(scope='module')
-def conv_prob_los_ebl_file(request, tmpdir_factory):
-    path = tmpdir_factory.mktemp('data')
+def conv_prob_los_file():
+    return os.path.join(data_dir, "conversion_prob_los.npy")
 
-    outfile = os.path.join(path, "conversion_prob_los_ebl.npy")
-    url = 'https://raw.githubusercontent.com/me-manu/gammaALPs/master/data/conversion_prob_los_ebl.npy'
-    os.system('curl -o %s -OL %s' % (outfile, url))
-    request.addfinalizer(lambda: path.remove(rec=1))
 
-    return outfile
+@pytest.fixture(scope='module')
+def conv_prob_los_ebl_file():
+    return os.path.join(data_dir, "conversion_prob_los_ebl.npy")
 
 
 @pytest.fixture(scope='module')

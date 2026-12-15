@@ -1,7 +1,6 @@
 import numpy as np
 from numpy import sin,cos
 from astropy.cosmology import FlatLambdaCDM
-from scipy.interpolate import interp1d
 
 
 def cosmo_cohlength(zmax, L0, cosmo=FlatLambdaCDM(H0=70., Om0=0.3)):
@@ -22,34 +21,25 @@ def cosmo_cohlength(zmax, L0, cosmo=FlatLambdaCDM(H0=70., Om0=0.3)):
 
     Returns
     -------
-    tuple with 
-    - N-dim `~numpy.ndarray` with coherence lengths
-    - (N+1)-dim `~numpy.ndarray` with redshifts corresponding to summed coherence length starting with 0
-    Last bin is chosen such that total luminosity distance is equal to zmax.
+    tuple with
+    - N-dim `~numpy.ndarray` with physical coherence lengths, i.e., L0 / (1 + z), in the units of L0
+    - (N+1)-dim `~numpy.ndarray` with redshifts of the cell boundaries starting with 0
+    The cells have a constant comoving length L0, the last cell is chosen such that
+    the total comoving distance is equal to the one of zmax. The sum of the physical lengths
+    is then equal to the light travel distance to zmax.
     """
-    # interpolate Lumi distance
-    z = np.linspace(0.,zmax * 1.1, 100)
-    l = cosmo.luminosity_distance(z)  # l in Mpc
-    zfunc = interp1d(l.value, z)
+    # comoving cell boundaries n * L0 up to the comoving distance of the source
+    dc_max = cosmo.comoving_distance(zmax).to(L0.unit).value
+    xbounds = np.append(np.arange(0., dc_max, L0.value), dc_max)
 
-    #z = [0.,z_at_value(cosmo.luminosity_distance, L0)]
-    z = [0.,zfunc(L0.to('Mpc').value)]
-    dL = [L0.value]
+    # redshifts of the cell boundaries from the comoving distance
+    z = np.linspace(0., zmax, 1000)
+    zstep = np.interp(xbounds, cosmo.comoving_distance(z).to(L0.unit).value, z)
 
-    while (z[-1] < zmax):
-        dL.append(L0.value / (1. + z[-1]))
-        #z.append(z_at_value(cosmo.luminosity_distance, np.sum(dL) * L0.unit))
-        z.append(zfunc((np.sum(dL) * L0.unit).to('Mpc').value))
-    dL[-1] = (cosmo.luminosity_distance(zmax) - cosmo.luminosity_distance(z[-2])).to('kpc').value
-    z[-1] = zmax
+    # physical cell lengths: comoving length / (1 + z)
+    dL = np.diff(xbounds) / (1. + 0.5 * (zstep[1:] + zstep[:-1]))
 
-    # Roncadelli's way
-    #dz = (1.17e-3 * L0.to('Mpc') / (5. * u.Mpc)).value
-    #Nd = int(ceil(0.85e3 * (5. * u.Mpc / L0.to('Mpc')).value * zmax))
-    #dL = np.array([4.29e3 * dz / (1. + 1.45 * (n - 1.) * dz) for n in range(1, Nd + 1)]) * 1e3
-    #z = np.array(range(0, Nd + 1)) * dz
-
-    return np.array(dL), np.array(z)
+    return dL, zstep
 
 # =========================================================== #
 # === Transformation function for Galactic Magnetic Field === #
