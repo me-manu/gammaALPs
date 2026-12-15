@@ -18,6 +18,7 @@ Calculate photon-ALP mixing in different environments
     mixing_HelicalTangled_jet.ipynb
     mixing_gmf.ipynb
     mixing_gmf_uf23.ipynb
+    mixing_spiral_host_GRB221009A.ipynb
 
 These tutorials demonstrate the usage of gammaALPs for different astrophysical environments:
 
@@ -30,6 +31,7 @@ These tutorials demonstrate the usage of gammaALPs for different astrophysical e
 - `Mixing in AGN jet with helical and tangled magnetic field <mixing_HelicalTangled_jet.html>`__ | *mixing_HelicalTangled_jet.ipynb*
 - `Mixing in the Galactic magnetic field using the Jansson & Farrar model <mixing_gmf.html>`__ | *mixing_gmf.ipynb*
 - `Mixing in the Galactic magnetic field using the Unger & Farrar model <mixing_gmf_uf23.html>`__ | *mixing_gmf_uf23.ipynb*
+- `Mixing in the host galaxy of GRB 221009A (modified Pshirkov model) <mixing_spiral_host_GRB221009A.html>`__ | *mixing_spiral_host_GRB221009A.ipynb*
 
 Additional features for magnetic-field environments
 ---------------------------------------------------

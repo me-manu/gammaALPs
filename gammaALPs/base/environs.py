@@ -1353,6 +1353,7 @@ class MixGMF(trans.GammaALPTransfer):
         kwargs.setdefault('UF23_model', 'base')
         kwargs.setdefault('observer', True)
         self._model = kwargs['model']
+        self._observer = kwargs['observer']
         self._UF23_model = kwargs['UF23_model']
         self._galactic = kwargs['galactic']
         
@@ -1373,7 +1374,8 @@ class MixGMF(trans.GammaALPTransfer):
             self._Bgmf = gmf.GMFPshirkov(model=kwargs['model_sym'])
         elif kwargs['model'] == 'pshirkov-modified':
             self._Bgmf = gmf.GMFPshirkovModified(theta0=kwargs.get("theta0", 0.),
-                                                 Rsun=kwargs.get("Rsun", 0.65)
+                                                 Rsun=kwargs.get("Rsun", 0.65),
+                                                 z_src=kwargs.get("z_src", 0.)
                                                  )
         elif kwargs['model'] == 'UF23':
             self._Bgmf = gmf.UF23(model=kwargs['UF23_model'])
@@ -1438,6 +1440,10 @@ class MixGMF(trans.GammaALPTransfer):
     def Rsun(self):
         return self._Bgmf.Rsun
 
+    @property
+    def observer(self):
+        return self._observer
+
     @galactic.setter
     def galactic(self, galactic):
         if type(galactic) == u.Quantity:
@@ -1478,8 +1484,9 @@ class MixGMF(trans.GammaALPTransfer):
             cl = np.cos(self._l)
             cb = np.cos(self._b)
             sb = np.sin(self._b)
-            self._smax = np.amin([self.__zmax/np.abs(sb),
-                          1./np.abs(cb) * (-d*cl + np.sqrt(d**2 + cl**2 - d**2*cb + self.__rho_max**2))])
+            smax_z = self.__zmax / np.abs(sb) if sb != 0. else np.inf
+            self._smax = np.amin([smax_z,
+                          1./np.abs(cb) * (-d*cl + np.sqrt(d**2 * cl**2 - d**2 + self.__rho_max**2))])
         else:
             self._smax = self._galactic
         return
@@ -1536,9 +1543,8 @@ class MixGMF(trans.GammaALPTransfer):
         #     B = self._Bgmf.poloidal_halo_field(rho, z)[0]
 
         Babs = np.sqrt(np.sum(B**2., axis=0))         # compute overall field strength
-        # Bs, Bt, Bu         = trafo.GC2HCproj(B, self._r, self._l, self._b, d = -1. * np.abs(self._Bgmf.Rsun))
-        # TODO: what is correct for the Pshirkov model?
-        Bs, Bt, Bu = trafo.GC2HCproj(B, self._r, self._l, self._b, d=self._Bgmf.Rsun)
+        # project with the same observer / source position used for rho and phi above
+        Bs, Bt, Bu = trafo.GC2HCproj(B, self._r, self._l, self._b, d=-1. * np.abs(self._Bgmf.Rsun))
 
         Btrans = np.sqrt(Bt**2. + Bu**2.)         # Abs value of transverse component in all domains
         Psin = np.arctan2(Bt, Bu)         # arctan2 selects the right quadrant

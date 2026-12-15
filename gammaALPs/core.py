@@ -413,7 +413,8 @@ class ModuleList(object):
             if type(m) == OptDepth:
                 self._atten = np.exp(-self._eblnorm * m.opt_depth(self.source.z,EGeV / 1e3))
             elif type(m) == env.MixGMF:
-                m.EGeV = EGeV
+                # Milky Way: observer frame; SpiralHost (observer=False): source frame
+                m.EGeV = EGeV if m.observer else EGeV * (1. + self.source.z)
             elif type(m) == env.MixIGMFCell or type(m) == env.MixIGMFTurbulence:
                 m.EGeV = EGeV
                 m._ee *= (1. + m._z_mean)
@@ -436,10 +437,10 @@ class ModuleList(object):
                                    '[0;35m%(lineno)4s\033[0;0m --- %(levelname)7s: %(message)s')
         self._logger = logging.getLogger('gamma_alps')
         self._logger.setLevel(log_level.upper())
-        logging.addLevelName(logging.DEBUG, "\033[1;32m%s\033[1;0m" % logging.getLevelName(logging.DEBUG))
-        logging.addLevelName(logging.INFO, "\033[1;36m%s\033[1;0m" % logging.getLevelName(logging.INFO))
-        logging.addLevelName(logging.WARNING, "\033[1;31m%s\033[1;0m" % logging.getLevelName(logging.WARNING))
-        logging.addLevelName(logging.ERROR, "\033[1;41m%s\033[1;0m" % logging.getLevelName(logging.ERROR))
+        logging.addLevelName(logging.DEBUG, "\033[1;32mDEBUG\033[1;0m")
+        logging.addLevelName(logging.INFO, "\033[1;36mINFO\033[1;0m")
+        logging.addLevelName(logging.WARNING, "\033[1;31mWARNING\033[1;0m")
+        logging.addLevelName(logging.ERROR, "\033[1;41mERROR\033[1;0m")
 
     def add_propagation(self, environ, order, **kwargs):
         """
@@ -486,6 +487,12 @@ class ModuleList(object):
 
         - GMF: initializes :py:class:`~gammaALPs.base.environs.MixGMF` for mixing
             in the Galactic magnetic field (GMF) of the Milky Way
+
+        - SpiralHost: initializes :py:class:`~gammaALPs.base.environs.MixGMF` with ``observer=False``
+            for mixing in the regular field of a spiral host galaxy, e.g. ``model='pshirkov-modified'``
+            for the host of GRB 221009A, see :py:class:`~gammaALPs.bfields.gmf.GMFPshirkovModified`.
+            The source within the host is given with the ``source`` keyword (l and b set the direction of the
+            line of sight), energies are taken in the host frame
 
         - File: initializes :py:class:`~gammaALPs.base.environs.MixFromFile` for mixing
             in a magnetic field given by a data file
@@ -626,7 +633,7 @@ class ModuleList(object):
         return
 
     def _multiply_env(self,istart,istop,n):
-        """
+        r"""
         Helper function to multiply the transfer matrices
         of the different traversed environments.
 
