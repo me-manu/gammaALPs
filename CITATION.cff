@@ -1,4 +1,4 @@
-cff-version: 0.5.0
+cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 authors:
   - family-names: Meyer
@@ -9,7 +9,7 @@ authors:
     orcid: https://orcid.org/0000-0002-4275-6506
   - family-names: Kuhlmann
     given-names: Julian
-title: "gammALPs"
+title: "gammaALPs"
 version: 0.5.0
-doi: 10.5281/zenodo.4973513
-date-released: 2026-12-15
+doi: 10.5281/zenodo.4973512
+date-released: "2026-12-15"
