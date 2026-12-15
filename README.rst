@@ -5,9 +5,6 @@ gammaALPs
     :target: https://pypi.org/project/gammaALPs/
     :alt: Latest Release
 
-.. image:: https://img.shields.io/travis/me-manu/gammaALPs
-    :target: https://img.shields.io/travis/me-manu/gammaALPs
-
 .. image:: https://readthedocs.org/projects/gammaalps/badge/?version=latest
     :target: https://gammaalps.readthedocs.io/en/latest/?badge=latest
     :alt: Documentation Status
